@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#102b36" />
+  <title>SwitchTrack — Job Switch Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main id="authScreen" class="auth-wrap">
+    <section class="auth-card">
+      <div class="brand"><span class="brand-mark">S</span><span>SwitchTrack</span></div>
+      <p class="eyebrow">YOUR PERSONAL CAREER WORKSPACE</p>
+      <h1>Make your next move<br><span>with a clear plan.</span></h1>
+      <p class="muted">Track preparation, learning resources and job applications in one place.</p>
+      <div class="auth-tabs"><button class="auth-tab active" data-auth-mode="login">Sign in</button><button class="auth-tab" data-auth-mode="signup">Create account</button></div>
+      <form id="authForm">
+        <label>Email address<input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" required /></label>
+        <label>Password<input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters" minlength="6" required /></label>
+        <button id="authSubmit" class="primary full" type="submit">Sign in</button>
+      </form>
+      <button id="forgotPassword" class="text-button">Forgot password?</button>
+      <p id="authMessage" class="form-message" aria-live="polite"></p>
+      <p class="tiny muted">Your account and progress are stored securely in your Supabase project.</p>
+    </section>
+  </main>
+
+  <div id="appScreen" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><span class="brand-mark">S</span><span>SwitchTrack</span></div>
+      <p class="side-label">WORKSPACE</p>
+      <nav id="mainNav">
+        <button class="nav-item active" data-view="overview"><span>◫</span> Overview</button>
+        <button class="nav-item" data-view="roadmap"><span>⌁</span> Roadmap & tasks</button>
+        <button class="nav-item" data-view="resources"><span>▤</span> Resources</button>
+        <button class="nav-item" data-view="applications"><span>▣</span> Job applications</button>
+      </nav>
+      <div class="sidebar-bottom"><div class="sync-pill"><i></i><span id="syncLabel">Cloud connected</span></div><button id="signOut" class="nav-item signout">↪ Sign out</button></div>
+    </aside>
+
+    <section class="main-area">
+      <header class="topbar">
+        <button id="mobileMenu" class="icon-button mobile-only" aria-label="Open menu">☰</button>
+        <div><p class="eyebrow">CAREER DEVELOPMENT</p><div class="page-heading" id="pageHeading">Overview</div></div>
+        <div class="top-actions"><span id="userEmail" class="user-email"></span><button id="themeToggle" class="icon-button" title="Toggle theme">☾</button></div>
+      </header>
+
+      <div class="content">
+        <section id="overviewView" class="view">
+          <div class="welcome-row"><div><p class="eyebrow">YOUR NEXT 45 DAYS</p><h1>Keep moving forward.</h1><p class="muted">Small, consistent progress adds up. Pick one useful thing and get it done today.</p></div><div class="target-chip"><span>Target package</span><strong>₹12–15 LPA</strong><small>Full Stack + Backend</small></div></div>
+          <div class="stats-grid">
+            <article class="stat-card"><span class="stat-icon mint">✓</span><div><p>Tasks completed</p><strong id="statCompleted">0</strong><small id="statTaskTotal">of 0 tasks</small></div></article>
+            <article class="stat-card"><span class="stat-icon blue">◷</span><div><p>Roadmap progress</p><strong id="statProgress">0%</strong><small>Across all learning tasks</small></div></article>
+            <article class="stat-card"><span class="stat-icon amber">↗</span><div><p>Applications</p><strong id="statApplications">0</strong><small>Roles you're tracking</small></div></article>
+            <article class="stat-card"><span class="stat-icon violet">▤</span><div><p>Saved resources</p><strong id="statResources">0</strong><small>Links and learning notes</small></div></article>
+          </div>
+          <div class="two-col">
+            <article class="panel"><div class="panel-heading"><div><p class="eyebrow">PREPARATION</p><h2>Your learning roadmap</h2></div><button class="small-link" data-go="roadmap">View all →</button></div><div id="overviewPhases" class="phase-list"></div></article>
+            <article class="panel"><div class="panel-heading"><div><p class="eyebrow">FOCUS</p><h2>Quick actions</h2></div></div><div class="quick-actions"><button data-go="roadmap"><b>＋</b><span><strong>Add a learning task</strong><small>Plan the next thing to practise</small></span><em>→</em></button><button data-go="resources"><b>↗</b><span><strong>Save a resource</strong><small>Keep useful links in one place</small></span><em>→</em></button><button data-go="applications"><b>▣</b><span><strong>Track an application</strong><small>Record a role or referral</small></span><em>→</em></button></div><div class="tip-box"><strong>Daily study target · 3 hours</strong><p>60 min coding & DSA · 45 min concepts · 45 min hands-on coding · 30 min revision and applications.</p></div></article>
+          </div>
+        </section>
+
+        <section id="roadmapView" class="view hidden">
+          <div class="section-intro"><div><p class="eyebrow">LEARN WITH DIRECTION</p><h1>Roadmap & tasks</h1><p class="muted">Break the plan into small tasks. Tick them off as you complete them.</p></div><button id="addTaskOpen" class="primary">＋ Add task</button></div>
+          <div class="progress-banner"><div><span>Overall completion</span><strong id="roadmapPercent">0%</strong></div><div class="progress-track"><i id="roadmapBar"></i></div></div>
+          <div id="taskList" class="task-groups"></div>
+        </section>
+
+        <section id="resourcesView" class="view hidden">
+          <div class="section-intro"><div><p class="eyebrow">YOUR PERSONAL LIBRARY</p><h1>Learning resources</h1><p class="muted">Save documentation, videos, courses and notes for later.</p></div><button id="addResourceOpen" class="primary">＋ Add resource</button></div>
+          <div id="resourceList" class="resource-grid"></div>
+        </section>
+
+        <section id="applicationsView" class="view hidden">
+          <div class="section-intro"><div><p class="eyebrow">YOUR JOB SEARCH</p><h1>Job applications</h1><p class="muted">Keep track of companies, referrals, interviews and follow-ups.</p></div><button id="addApplicationOpen" class="primary">＋ Add application</button></div>
+          <div class="table-wrap"><table><thead><tr><th>Company / role</th><th>Type</th><th>Status</th><th>Applied on</th><th></th></tr></thead><tbody id="applicationRows"></tbody></table><div id="emptyApplications" class="empty-state">No applications added yet. Add your first opportunity when you're ready.</div></div>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <dialog id="taskDialog" class="modal"><form id="taskForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">ROADMAP</p><h2>Add a learning task</h2></div><button type="button" class="icon-button" data-close="taskDialog">×</button></div><label>Task name<input id="taskTitle" required maxlength="140" placeholder="e.g. Practise JavaScript closures" /></label><div class="form-row"><label>Learning area<select id="taskPhase"><option>JavaScript & DSA</option><option>React & Next.js</option><option>Node.js & Backend</option><option>Databases</option><option>System Design</option><option>Interview Preparation</option><option>Job Search</option></select></label><label>Target date<input id="taskDue" type="date" /></label></div><label>Notes (optional)<textarea id="taskNotes" rows="3" placeholder="What should you practise or understand?"></textarea></label><div class="modal-actions"><button type="button" class="secondary" data-close="taskDialog">Cancel</button><button class="primary" type="submit">Save task</button></div></form></dialog>
+
+  <dialog id="resourceDialog" class="modal"><form id="resourceForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">LIBRARY</p><h2>Save a resource</h2></div><button type="button" class="icon-button" data-close="resourceDialog">×</button></div><label>Resource title<input id="resourceTitle" required maxlength="140" placeholder="e.g. JavaScript event loop guide" /></label><label>URL<input id="resourceUrl" type="url" placeholder="https://..." /></label><div class="form-row"><label>Category<select id="resourceCategory"><option>JavaScript & DSA</option><option>React & Next.js</option><option>Node.js & Backend</option><option>Databases</option><option>System Design</option><option>Interview Preparation</option><option>Other</option></select></label><label>Type<select id="resourceType"><option>Documentation</option><option>Video</option><option>Course</option><option>Article</option><option>Notes</option></select></label></div><label>Notes<textarea id="resourceNotes" rows="3" placeholder="Why is this useful?"></textarea></label><div class="modal-actions"><button type="button" class="secondary" data-close="resourceDialog">Cancel</button><button class="primary" type="submit">Save resource</button></div></form></dialog>
+
+  <dialog id="applicationDialog" class="modal"><form id="applicationForm" method="dialog"><div class="modal-head"><div><p class="eyebrow">JOB SEARCH</p><h2>Track an opportunity</h2></div><button type="button" class="icon-button" data-close="applicationDialog">×</button></div><label>Company<input id="companyName" required maxlength="120" placeholder="Company name" /></label><label>Role<input id="jobRole" required maxlength="120" placeholder="e.g. Node.js Backend Developer" /></label><div class="form-row"><label>Role type<select id="jobType"><option>Full Stack</option><option>Backend</option><option>Frontend</option><option>Other</option></select></label><label>Status<select id="jobStatus"><option>Interested</option><option>Applied</option><option>Referral requested</option><option>Screening</option><option>Interview</option><option>Offer</option><option>Rejected</option><option>On hold</option></select></label></div><div class="form-row"><label>Applied / added date<input id="jobDate" type="date" /></label><label>Job link<input id="jobLink" type="url" placeholder="https://..." /></label></div><label>Contact / referral / notes<textarea id="jobNotes" rows="3" placeholder="Person, referral details or follow-up date"></textarea></label><div class="modal-actions"><button type="button" class="secondary" data-close="applicationDialog">Cancel</button><button class="primary" type="submit">Save application</button></div></form></dialog>
+  <div id="toast" class="toast" role="status"></div>
+</body>
+</html>

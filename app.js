@@ -1,0 +1,70 @@
+/* SwitchTrack starter app. Replace the project values below with your own Supabase URL and publishable key. */
+const SUPABASE_URL = 'https://rkfqegnelgesmnaiympa.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_7YdAIliXNaw-M5oIrN2bnQ_L35R3wCq';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+const $ = (id) => document.getElementById(id);
+let authMode = 'login';
+let currentUser = null;
+let tasks = [], resources = [], applications = [];
+let toastTimer;
+const PHASES = ['JavaScript & DSA','React & Next.js','Node.js & Backend','Databases','System Design','Interview Preparation','Job Search'];
+const starterTasks = [
+ ['JavaScript & DSA','Practise variables, data types, operators and conditions','Week 1–2'],
+ ['JavaScript & DSA','Write functions, loops and array/object exercises without AI','Week 1–2'],
+ ['JavaScript & DSA','Understand scope, closures, this and prototypes','Week 1–2'],
+ ['JavaScript & DSA','Practise promises, async/await and the event loop','Week 1–2'],
+ ['JavaScript & DSA','Solve beginner array, string and hash-map problems','Week 1–2'],
+ ['React & Next.js','Revise components, props, state and event handling','Week 3'],
+ ['React & Next.js','Practise useEffect, forms, custom hooks and API calls','Week 3'],
+ ['React & Next.js','Revise Next.js routing and server/client components','Week 3'],
+ ['Node.js & Backend','Revise Node.js runtime, event loop and Express middleware','Week 4–5'],
+ ['Node.js & Backend','Build REST endpoints with validation and error handling','Week 4–5'],
+ ['Node.js & Backend','Revise authentication, JWT, sessions and RBAC','Week 4–5'],
+ ['Databases','Practise MongoDB schema design, indexes and aggregation','Week 4–5'],
+ ['Databases','Practise PostgreSQL joins, indexes and transactions','Week 4–5'],
+ ['Databases','Understand Redis, queues, webhooks and idempotency','Week 4–5'],
+ ['System Design','Practise API design, caching, queues and scaling basics','Week 6'],
+ ['Interview Preparation','Prepare project walkthroughs for your real applications','Week 6'],
+ ['Interview Preparation','Practise JavaScript, React, Node.js and SQL interview questions','Week 6'],
+ ['Interview Preparation','Complete mock interviews and review weak areas','Week 6'],
+ ['Job Search','Update Full Stack and Backend resume versions','Throughout'],
+ ['Job Search','Reach out to former colleagues and professional contacts','Throughout'],
+ ['Job Search','Apply to relevant roles and track every follow-up','Throughout']
+];
+
+function showToast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600)}
+function setAuthMessage(message,isError=false){$('authMessage').textContent=message;$('authMessage').style.color=isError?'#c45b55':'var(--teal)'}
+function safeText(value=''){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+function dateToday(){return new Date().toISOString().slice(0,10)}
+function setAuthMode(mode){authMode=mode;document.querySelectorAll('.auth-tab').forEach(b=>b.classList.toggle('active',b.dataset.authMode===mode));$('authSubmit').textContent=mode==='login'?'Sign in':'Create account';$('authPassword').autocomplete=mode==='login'?'current-password':'new-password';setAuthMessage('')}
+function showApp(user){currentUser=user;$('authScreen').classList.add('hidden');$('appScreen').classList.remove('hidden');$('userEmail').textContent=user.email||'';loadAll()}
+function showAuth(){$('appScreen').classList.add('hidden');$('authScreen').classList.remove('hidden');currentUser=null}
+
+async function handleAuth(e){e.preventDefault();const email=$('authEmail').value.trim(),password=$('authPassword').value;if(authMode==='signup'){const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error)return setAuthMessage(error.message,true);if(data.session)showApp(data.user);else setAuthMessage('Account created. Check your email to confirm, then sign in.')}else{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)return setAuthMessage(error.message,true);showApp(data.user)}}
+async function forgotPassword(){const email=$('authEmail').value.trim();if(!email)return setAuthMessage('Enter your email address first.',true);const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});setAuthMessage(error?error.message:'Password reset link sent. Check your inbox.',!!error)}
+async function signOut(){await db.auth.signOut();showAuth()}
+
+async function loadAll(){if(!currentUser)return; $('syncLabel').textContent='Syncing…';const [t,r,a]=await Promise.all([db.from('st_tasks').select('*').order('created_at',{ascending:true}),db.from('st_resources').select('*').order('created_at',{ascending:false}),db.from('st_applications').select('*').order('created_at',{ascending:false})]);if(t.error||r.error||a.error){$('syncLabel').textContent='Sync issue';showToast('Could not load data. Check that you ran schema.sql in Supabase.');console.error(t.error,r.error,a.error);return}tasks=t.data||[];resources=r.data||[];applications=a.data||[];$('syncLabel').textContent='Cloud synced';renderAll()}
+async function insertStarterTasks(){if(tasks.length){showToast('Your roadmap tasks are already set up.');return}const rows=starterTasks.map(([phase,title,week])=>({user_id:currentUser.id,phase,title,notes:week,completed:false}));const {error}=await db.from('st_tasks').insert(rows);if(error)return showToast(error.message);await loadAll();showToast('Starter roadmap added.')}
+
+function renderAll(){renderOverview();renderTasks();renderResources();renderApplications()}
+function renderOverview(){const done=tasks.filter(t=>t.completed).length,pct=tasks.length?Math.round(done/tasks.length*100):0;$('statCompleted').textContent=done;$('statTaskTotal').textContent=`of ${tasks.length} tasks`;$('statProgress').textContent=pct+'%';$('statApplications').textContent=applications.length;$('statResources').textContent=resources.length;const counts=PHASES.map(phase=>{const list=tasks.filter(t=>t.phase===phase);return {phase,total:list.length,done:list.filter(t=>t.completed).length}});$('overviewPhases').innerHTML=counts.filter(x=>x.total).map(x=>`<div class="phase-row"><div><strong>${safeText(x.phase)}</strong><br><small>${x.done} of ${x.total} done</small></div><div class="mini-track"><i style="width:${x.total?x.done/x.total*100:0}%"></i></div><span class="phase-count">${x.total?Math.round(x.done/x.total*100):0}%</span></div>`).join('')||'<p class="muted">Add your starter roadmap to begin tracking progress.</p>';if(!tasks.length){$('overviewPhases').innerHTML+='<button id="seedTasks" class="secondary">＋ Add starter roadmap</button>'; $('seedTasks').addEventListener('click',insertStarterTasks)}}
+function renderTasks(){const done=tasks.filter(t=>t.completed).length,pct=tasks.length?Math.round(done/tasks.length*100):0;$('roadmapPercent').textContent=pct+'%';$('roadmapBar').style.width=pct+'%';$('taskList').innerHTML=PHASES.map(phase=>{const list=tasks.filter(t=>t.phase===phase);if(!list.length)return '';return `<article class="task-group"><h3>${safeText(phase)} <span class="muted">· ${list.filter(t=>t.completed).length}/${list.length}</span></h3>${list.map(t=>`<div class="task-item ${t.completed?'done':''}"><input type="checkbox" data-task-toggle="${t.id}" ${t.completed?'checked':''} aria-label="Complete task"><div class="task-copy"><strong>${safeText(t.title)}</strong>${t.notes?`<small>${safeText(t.notes)}</small>`:''}${t.due_date?`<small>Target: ${safeText(t.due_date)}</small>`:''}</div><button class="delete-button" data-task-delete="${t.id}" title="Delete task">×</button></div>`).join('')}</article>`}).join('')||'<article class="panel"><h2>Your roadmap is ready when you are.</h2><p class="muted">Start with the suggested 45-day learning plan, then add your own tasks.</p><button id="seedTasksEmpty" class="primary">Add starter roadmap</button></article>';const seed=$('seedTasksEmpty');if(seed)seed.addEventListener('click',insertStarterTasks)}
+function renderResources(){ $('resourceList').innerHTML=resources.map(r=>`<article class="resource-card"><div class="resource-meta"><span class="tag">${safeText(r.category)}</span><span class="tag">${safeText(r.kind)}</span></div><h3>${safeText(r.title)}</h3>${r.notes?`<p>${safeText(r.notes)}</p>`:''}<div class="resource-foot">${r.url?`<a href="${safeText(r.url)}" target="_blank" rel="noopener noreferrer">Open resource ↗</a>`:'<span class="muted">No link added</span>'}<button class="delete-button" data-resource-delete="${r.id}" title="Delete resource">×</button></div></article>`).join('')||'<div class="panel empty-state">Your resource library is empty. Save a useful tutorial, documentation page or note.</div>'}
+function renderApplications(){$('applicationRows').innerHTML=applications.map(a=>`<tr><td><strong>${safeText(a.company)}</strong><small>${safeText(a.role)}</small></td><td>${safeText(a.role_type)}</td><td><span class="status">${safeText(a.status)}</span></td><td>${a.applied_on?safeText(a.applied_on):'—'}</td><td><button class="delete-button" data-app-delete="${a.id}" title="Delete application">×</button></td></tr>`).join('');$('emptyApplications').classList.toggle('hidden',applications.length>0)}
+function goView(view){document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));$(view+'View').classList.remove('hidden');document.querySelectorAll('.nav-item[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('pageHeading').textContent=({overview:'Overview',roadmap:'Roadmap & tasks',resources:'Learning resources',applications:'Job applications'})[view];$('sidebar').classList.remove('open')}
+
+async function addTask(e){e.preventDefault();const row={user_id:currentUser.id,title:$('taskTitle').value.trim(),phase:$('taskPhase').value,due_date:$('taskDue').value||null,notes:$('taskNotes').value.trim(),completed:false};const {error}=await db.from('st_tasks').insert(row);if(error)return showToast(error.message);$('taskForm').reset();$('taskDialog').close();await loadAll();showToast('Task saved to the cloud.')}
+async function toggleTask(id,completed){const {error}=await db.from('st_tasks').update({completed}).eq('id',id);if(error)return showToast(error.message);const t=tasks.find(x=>x.id===id);if(t)t.completed=completed;renderAll()}
+async function deleteRow(table,id){if(!confirm('Delete this item?'))return;const {error}=await db.from(table).delete().eq('id',id);if(error)return showToast(error.message);await loadAll();showToast('Item deleted.')}
+async function addResource(e){e.preventDefault();const row={user_id:currentUser.id,title:$('resourceTitle').value.trim(),url:$('resourceUrl').value.trim()||null,category:$('resourceCategory').value,kind:$('resourceType').value,notes:$('resourceNotes').value.trim()};const {error}=await db.from('st_resources').insert(row);if(error)return showToast(error.message);$('resourceForm').reset();$('resourceDialog').close();await loadAll();showToast('Resource saved.')}
+async function addApplication(e){e.preventDefault();const row={user_id:currentUser.id,company:$('companyName').value.trim(),role:$('jobRole').value.trim(),role_type:$('jobType').value,status:$('jobStatus').value,applied_on:$('jobDate').value||null,url:$('jobLink').value.trim()||null,notes:$('jobNotes').value.trim()};const {error}=await db.from('st_applications').insert(row);if(error)return showToast(error.message);$('applicationForm').reset();$('applicationDialog').close();await loadAll();showToast('Application saved.')}
+
+function initTheme(){const saved=localStorage.getItem('switchtrack-theme');if(saved==='dark')document.body.classList.add('dark');updateThemeIcon()}
+function updateThemeIcon(){$('themeToggle').textContent=document.body.classList.contains('dark')?'☀':'☾'}
+function bindEvents(){document.querySelectorAll('[data-auth-mode]').forEach(b=>b.addEventListener('click',()=>setAuthMode(b.dataset.authMode)));$('authForm').addEventListener('submit',handleAuth);$('forgotPassword').addEventListener('click',forgotPassword);$('signOut').addEventListener('click',signOut);$('themeToggle').addEventListener('click',()=>{document.body.classList.toggle('dark');localStorage.setItem('switchtrack-theme',document.body.classList.contains('dark')?'dark':'light');updateThemeIcon()});document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>goView(b.dataset.view)));document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>goView(b.dataset.go)));$('mobileMenu').addEventListener('click',()=>$('sidebar').classList.toggle('open'));$('addTaskOpen').addEventListener('click',()=>$('taskDialog').showModal());$('addResourceOpen').addEventListener('click',()=>$('resourceDialog').showModal());$('addApplicationOpen').addEventListener('click',()=>$('applicationDialog').showModal());document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>$(b.dataset.close).close()));$('taskForm').addEventListener('submit',addTask);$('resourceForm').addEventListener('submit',addResource);$('applicationForm').addEventListener('submit',addApplication);$('taskList').addEventListener('change',e=>{const el=e.target.closest('[data-task-toggle]');if(el)toggleTask(el.dataset.taskToggle,el.checked)});$('taskList').addEventListener('click',e=>{const el=e.target.closest('[data-task-delete]');if(el)deleteRow('st_tasks',el.dataset.taskDelete)});$('resourceList').addEventListener('click',e=>{const el=e.target.closest('[data-resource-delete]');if(el)deleteRow('st_resources',el.dataset.resourceDelete)});$('applicationRows').addEventListener('click',e=>{const el=e.target.closest('[data-app-delete]');if(el)deleteRow('st_applications',el.dataset.appDelete)})}
+
+bindEvents();initTheme();
+db.auth.getSession().then(({data:{session}})=>{if(session)showApp(session.user)});
+db.auth.onAuthStateChange((_event,session)=>{if(session&&!currentUser)showApp(session.user);else if(!session&&currentUser)showAuth()});
